@@ -46,6 +46,33 @@
   </section>
 </main>
 
+
+<section class="card" id="users-status">
+  <h3>👥 إحصائيات المستخدمين</h3>
+  <p>المقبولون: <strong id="approved">—</strong></p>
+  <p>طلبات الانتظار: <strong id="pending">—</strong></p>
+  <p>المحظورون: <strong id="blocked">—</strong></p>
+  <small id="updated">جاري تحميل البيانات...</small>
+</section>
+
+<script>
+fetch("https://raw.githubusercontent.com/conn48969-cmd/Mopx-Control-Panel/main/status.json")
+  .then(response => {
+    if (!response.ok) throw new Error("status unavailable");
+    return response.json();
+  })
+  .then(data => {
+    document.getElementById("approved").textContent = data.approved;
+    document.getElementById("pending").textContent = data.pending;
+    document.getElementById("blocked").textContent = data.blocked;
+    document.getElementById("updated").textContent =
+      "آخر تحديث: " + new Date(data.updated_at).toLocaleString("ar");
+  })
+  .catch(() => {
+    document.getElementById("updated").textContent = "تعذر تحميل الإحصائيات حالياً";
+  });
+</script>
+
 <footer>
   Mopx Control Panel © 2026
 </footer>
