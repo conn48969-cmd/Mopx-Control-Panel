@@ -14,6 +14,7 @@ import requests
 from dotenv import load_dotenv
 import user_manager as users
 import status_sync
+import backup_db
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application, CommandHandler, MessageHandler,
@@ -584,6 +585,8 @@ async def start_status_sync(app):
 
 def main():
     users.init_db()
+    backup_path = backup_db.backup()
+    print(f'✅ Database backup: {backup_path}')
 
     # نقل المستخدم المسموح له سابقاً إلى قاعدة البيانات
     legacy_id = 8512012707

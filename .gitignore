@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 *.backup*
 panel/.git.backup/
+backups/
+backup_db.py
