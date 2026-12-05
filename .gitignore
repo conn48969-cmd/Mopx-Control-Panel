@@ -6,3 +6,14 @@ __pycache__/
 panel/.git.backup/
 backups/
 backup_db.py
+mopx.log
+.env
+.env.*
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.backup*
+backups/
+__pycache__/
+*.pyc

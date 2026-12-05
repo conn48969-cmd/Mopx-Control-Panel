@@ -6,6 +6,7 @@ import zipfile
 import platform
 import subprocess
 import logging
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import quote
@@ -329,6 +330,51 @@ def run_fixed(name):
         return f"خطأ: {e}"
 
 
+async def logs_cmd(update, context):
+    if not await guard(update):
+        return
+
+    log_file = Path("mopx.log")
+    if not log_file.exists():
+        await update.message.reply_text("لا يوجد سجل أحداث حتى الآن.")
+        return
+
+    content = log_file.read_text(encoding="utf-8", errors="replace")
+    content = content[-3500:] or "السجل فارغ."
+    await update.message.reply_text(
+        "📋 آخر أحداث البوت:\n" + content
+    )
+
+
+async def health_cmd(update, context):
+    if not await guard(update):
+        return
+
+    checks = []
+    checks.append("🟢 البوت: يعمل")
+
+    db_path = Path.home() / ".mopx_control_users.db"
+    checks.append(
+        "🟢 قاعدة البيانات: موجودة" if db_path.exists()
+        else "🔴 قاعدة البيانات: غير موجودة"
+    )
+
+    log_path = Path("mopx.log")
+    checks.append(
+        "🟢 سجل الأحداث: موجود" if log_path.exists()
+        else "🟡 سجل الأحداث: لم يُنشأ بعد"
+    )
+
+    checks.append(
+        "🟢 GitHub Token: مضبوط" if os.getenv("GITHUB_TOKEN")
+        else "🔴 GitHub Token: غير مضبوط"
+    )
+
+    await update.message.reply_text(
+        "🩺 فحص صحة Mopx Control\\n\\n" + "\\n".join(checks)
+    )
+
+
 async def tools_cmd(update, context):
     if not await guard(update):
         return
@@ -570,17 +616,28 @@ async def buttons(update, context):
 
 
 async def status_sync_loop(app):
+    delay = 60
+
     while True:
         try:
             result = await asyncio.to_thread(status_sync.sync_status)
-            log.info("GitHub status updated: %s", result)
+            print(f"✅ GitHub status synced: {result}")
+            delay = 60
+
+        except asyncio.CancelledError:
+            raise
+
         except Exception:
-            log.exception("GitHub status sync failed")
-        await asyncio.sleep(60)
+            logging.exception("❌ GitHub status sync failed")
+            delay = min(delay * 2, 300)
+
+        await asyncio.sleep(delay)
 
 
 async def start_status_sync(app):
-    asyncio.create_task(status_sync_loop(app))
+    app.bot_data["status_sync_task"] = asyncio.create_task(
+        status_sync_loop(app)
+    )
 
 
 def main():
@@ -603,6 +660,8 @@ def main():
 
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_cmd))
+    app.add_handler(CommandHandler("health", health_cmd))
+    app.add_handler(CommandHandler("logs", logs_cmd))
     app.add_handler(CommandHandler("status", status_cmd))
     app.add_handler(CommandHandler("storage", storage_cmd))
     app.add_handler(CommandHandler("files", files_cmd))
