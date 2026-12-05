@@ -579,7 +579,7 @@ async def status_sync_loop(app):
 
 
 async def start_status_sync(app):
-    app.create_task(status_sync_loop(app))
+    asyncio.create_task(status_sync_loop(app))
 
 
 def main():
